@@ -1,0 +1,14 @@
+{
+  "name": "topic-to-video",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Turn a topic into a 60-second YouTube video: researched script, free licensed images, narration and a rendered MP4.",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "setup": "bash scripts/setup.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

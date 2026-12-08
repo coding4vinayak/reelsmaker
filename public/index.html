@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reelforge — topic to 60-second video</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>" />
+  </head>
+  <body>
+    <div class="glow"></div>
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark">▶</span>
+        <span>Reelforge</span>
+      </div>
+      <div class="topbar-right">
+        <span class="tagline">topic → script → free media → mp4</span>
+        <button type="button" class="ghost small" id="settings-btn">Settings</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>Type a topic.<br />Get a <span class="accent">60-second video</span>.</h1>
+        <p class="sub">
+          It researches the topic, writes a timed script, pulls Creative Commons photos,
+          records a voiceover and renders a YouTube-ready MP4 — no API keys required.
+        </p>
+
+        <form id="generate-form" class="composer">
+          <input
+            id="topic"
+            name="topic"
+            type="text"
+            placeholder="e.g. how compound interest works"
+            autocomplete="off"
+            maxlength="120"
+            required
+          />
+          <button type="submit" id="generate-btn">Generate</button>
+        </form>
+
+        <div class="options">
+          <div class="option">
+            <span class="option-label">Length</span>
+            <div class="chips" id="seconds-chips" role="group">
+              <button type="button" data-seconds="30">30s</button>
+              <button type="button" data-seconds="60" class="active">60s</button>
+              <button type="button" data-seconds="90">90s</button>
+            </div>
+          </div>
+          <div class="option">
+            <span class="option-label">Quality</span>
+            <div class="chips" id="quality-chips" role="group">
+              <button type="button" data-quality="720p">720p</button>
+              <button type="button" data-quality="1080p" class="active">1080p</button>
+            </div>
+          </div>
+          <div class="option">
+            <span class="option-label">Aspect</span>
+            <div class="chips" id="aspect-chips" role="group">
+              <button type="button" data-aspect="16:9" class="active">16:9</button>
+              <button type="button" data-aspect="9:16">9:16</button>
+              <button type="button" data-aspect="1:1">1:1</button>
+            </div>
+          </div>
+          <label class="option switch">
+            <input type="checkbox" id="voice" checked />
+            <span>AI voiceover</span>
+          </label>
+        </div>
+        <p class="hint" id="hint"></p>
+      </section>
+
+      <section id="status" class="status" hidden>
+        <div class="status-head">
+          <strong id="status-title">Working…</strong>
+          <span id="status-pct">0%</span>
+        </div>
+        <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+        <p class="status-message" id="status-message"></p>
+        <button type="button" class="ghost small" id="reset-btn" hidden>Start over</button>
+      </section>
+
+      <section id="result" hidden>
+        <div class="result-head">
+          <div>
+            <h2 id="result-title"></h2>
+            <p class="result-meta" id="result-meta"></p>
+          </div>
+          <div class="actions">
+            <button type="button" class="ghost" id="copy-script">Copy script</button>
+            <button type="button" id="render-btn">Render video</button>
+          </div>
+        </div>
+
+        <div id="video-wrap" class="video-wrap" hidden>
+          <video id="video" controls playsinline preload="metadata"></video>
+          <div class="video-actions">
+            <a id="download-btn" class="button" download>Download MP4</a>
+            <a id="srt-btn" class="ghost small" download>Subtitles (.srt)</a>
+            <span id="video-meta" class="result-meta"></span>
+          </div>
+        </div>
+
+        <p class="edit-hint">Edit any line, swap a photo, then render again — narration is re-recorded per scene.</p>
+        <div class="scenes" id="scenes"></div>
+
+        <details class="description" id="description-wrap" hidden>
+          <summary>YouTube title &amp; description (with image credits)</summary>
+          <textarea id="description" readonly rows="10"></textarea>
+          <button type="button" class="ghost small" id="copy-description">Copy description</button>
+        </details>
+      </section>
+    </main>
+
+    <dialog id="settings-dialog" class="settings-dialog">
+      <form id="settings-form">
+        <header class="settings-head">
+          <h2>Settings</h2>
+          <button type="button" class="ghost small" id="settings-close">Close</button>
+        </header>
+
+        <section class="settings-section">
+          <h3>Images &amp; video</h3>
+          <p class="settings-note">
+            Where each scene's background comes from. Video clips are fetched from Pexels, so
+            they need a free Pexels API key.
+          </p>
+          <label class="field">
+            <span>Source</span>
+            <select id="set-provider"></select>
+          </label>
+          <label class="field">
+            <span>Media</span>
+            <select id="set-media"></select>
+          </label>
+          <label class="field">
+            <span>Pexels API key</span>
+            <input
+              id="set-pexels"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="free key from pexels.com/api"
+            />
+          </label>
+          <p class="settings-note" id="pexels-status"></p>
+          <label class="field">
+            <span>Unsplash access key</span>
+            <input
+              id="set-unsplash"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="optional — unsplash.com/developers"
+            />
+          </label>
+          <p class="settings-note" id="unsplash-status"></p>
+          <p class="settings-note">
+            Keys are saved locally in <code>data/settings.json</code> and never sent back to the browser.
+          </p>
+        </section>
+
+        <section class="settings-section">
+          <h3>Voice</h3>
+          <p class="settings-note">
+            Every voice is free and runs offline on this machine — no voice API key or account.
+          </p>
+          <label class="field">
+            <span>Voice</span>
+            <select id="set-voice"></select>
+          </label>
+          <label class="field">
+            <span>Speaking speed <output id="speed-value">1.00×</output></span>
+            <input id="set-speed" type="range" min="0.7" max="1.4" step="0.05" />
+          </label>
+          <label class="check">
+            <input type="checkbox" id="set-voice-enabled" />
+            <span>Record narration by default</span>
+          </label>
+        </section>
+
+        <section class="settings-section">
+          <h3>Output</h3>
+          <label class="field">
+            <span>Default length</span>
+            <select id="set-seconds">
+              <option value="30">30 seconds</option>
+              <option value="60">60 seconds</option>
+              <option value="90">90 seconds</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Default quality</span>
+            <select id="set-quality">
+              <option value="720p">720p</option>
+              <option value="1080p">1080p</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Default aspect ratio</span>
+            <select id="set-aspect">
+              <option value="16:9">16:9 — widescreen (YouTube)</option>
+              <option value="9:16">9:16 — vertical (Shorts, Reels, TikTok)</option>
+              <option value="1:1">1:1 — square</option>
+            </select>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="set-captions" />
+            <span>Burn captions into the video</span>
+          </label>
+        </section>
+
+        <section class="settings-section">
+          <h3>Style</h3>
+          <p class="settings-note">
+            How every scene looks and moves. The visual style also leans the photo search
+            toward that look; captions stay inside platform safe zones automatically.
+          </p>
+          <label class="field">
+            <span>Visual style</span>
+            <select id="set-visual"></select>
+          </label>
+          <label class="field">
+            <span>Motion</span>
+            <select id="set-motion"></select>
+          </label>
+          <label class="field">
+            <span>Caption style</span>
+            <select id="set-caption"></select>
+          </label>
+          <label class="field">
+            <span>Caption position</span>
+            <select id="set-caption-position"></select>
+          </label>
+          <label class="field">
+            <span>Frame rate</span>
+            <select id="set-fps"></select>
+          </label>
+        </section>
+
+        <section class="settings-section">
+          <h3>Logo</h3>
+          <p class="settings-note">
+            A PNG with a transparent background works best. The logo is drawn in the
+            top-right corner of every scene when the video renders.
+          </p>
+          <label class="check">
+            <input type="checkbox" id="set-logo-enabled" />
+            <span>Show logo on the video</span>
+          </label>
+          <div class="logo-row">
+            <div class="logo-preview" id="logo-preview"></div>
+            <div class="logo-actions">
+              <label class="ghost small logo-pick">
+                <input
+                  type="file"
+                  id="set-logo-file"
+                  accept="image/png,image/jpeg,image/webp"
+                  hidden
+                />
+                <span id="logo-pick-label">Choose image…</span>
+              </label>
+              <button type="button" class="ghost small" id="logo-remove">Remove</button>
+            </div>
+          </div>
+          <p class="settings-note" id="logo-status"></p>
+          <label class="field">
+            <span>Logo height <output id="logo-size-value">10%</output></span>
+            <input id="set-logo-size" type="range" min="6" max="18" step="1" />
+          </label>
+        </section>
+
+        <footer class="settings-foot">
+          <span class="settings-note" id="settings-status"></span>
+          <button type="button" id="settings-save">Save settings</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
